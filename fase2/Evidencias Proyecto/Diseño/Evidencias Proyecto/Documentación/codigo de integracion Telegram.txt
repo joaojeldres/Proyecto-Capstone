@@ -1,0 +1,72 @@
+import json
+import requests
+import mysql.connector
+import paho.mqtt.client as mqtt
+
+# Configuración de Telegram
+TOKEN = "TU_BOT_TOKEN"
+CHAT_ID = "TU_CHAT_ID"
+
+# Configuración de MariaDB
+DB_CONFIG = {
+    "host": "127.0.0.1",
+    "user": "iot_user",
+    "password": "tu_password_db",
+    "database": "telemetria_iot"
+}
+
+# Umbrales críticos de salud estructural
+UMBRAL_CARGA = 4000.0        # gramos
+UMBRAL_DESPLAZAMIENTO = 35.0 # milímetros
+
+def enviar_telegram(mensaje):
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    payload = {"chat_id": CHAT_ID, "text": mensaje, "parse_mode": "Markdown"}
+    try:
+        requests.post(url, data=payload, timeout=5)
+    except requests.RequestException as e:
+        print(f"Error enviando a Telegram: {e}")
+
+def registrar_mariadb(origen, tipo_alerta, descripcion):
+    try:
+        conn = mysql.connector.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+        sql = """
+            INSERT INTO historial_alertas (origen, tipo_alerta, descripcion)
+            VALUES (%s, %s, %s)
+        """
+        cursor.execute(sql, (origen, tipo_alerta, descripcion))
+        conn.commit()
+        cursor.close()
+        conn.close()
+    except mysql.connector.Error as e:
+        print(f"Error registrando en MariaDB: {e}")
+
+def on_connect(client, userdata, flags, rc):
+    client.subscribe("iot/estructura/#")
+
+def on_message(client, userdata, msg):
+    try:
+        datos = json.loads(msg.payload.decode("utf-8"))
+        nodo = datos.get("nodo", "esp32_desconocido")
+        carga = float(datos.get("carga", 0))
+        desp = float(datos.get("desp", 0))
+
+        if carga > UMBRAL_CARGA or desp > UMBRAL_DESPLAZAMIENTO:
+            detalle = f"Carga: {carga} g | Desplazamiento: {desp} mm"
+            texto = (
+                f"⚠️ *ALERTA DE SALUD ESTRUCTURAL*\n"
+                f"*Nodo:* `{nodo}`\n"
+                f"*Lectura:* {detalle}"
+            )
+            enviar_telegram(texto)
+            registrar_mariadb(nodo, "UMBRAL_ESTRUCTURAL", detalle)
+    except Exception as e:
+        print(f"Error procesando mensaje MQTT: {e}")
+
+cliente = mqtt.Client()
+cliente.username_pw_set("usuario_mqtt", "clave_mqtt")
+cliente.on_connect = on_connect
+cliente.on_message = on_message
+cliente.connect("127.0.0.1", 1883, 60)
+cliente.loop_forever()
