@@ -5,7 +5,7 @@
 > **Integrantes:** Joao Jeldres | Néstor Navarro | Francianna Aro  
 
 ---
-
+- VIDEO DE LA PRESENTACIÓN: https://drive.google.com/file/d/1EQr9P_QBATt60522HBDSR31IoH9XKUhw/view
 ## 📌 Descripción del Proyecto
 Sistema IoT integral de monitoreo estructural en tiempo real capaz de medir la apertura de fisuras en milímetros (mm) y transmitir telemetría de forma segura hacia un Centro de Operaciones de Red (NOC). Combina sensado con ESP32, protocolo ligero MQTT, procesamiento en Linux (Mosquitto + InfluxDB + Grafana), segmentación de red segura con VLANs/ACLs en Cisco Packet Tracer y alertas instantáneas en Telegram al superar el umbral crítico de **4.5 mm**.
 
@@ -18,7 +18,6 @@ Sistema IoT integral de monitoreo estructural en tiempo real capaz de medir la a
 - **Procesamiento Time-Series:** Almacenamiento histórico de lecturas en **InfluxDB** sobre máquina virtual Kali Linux.
 - **Plataforma NOC & Alertas:** Dashboards visuales en **Grafana** y notificaciones push automáticas en **Telegram Bot API** (< 1 segundo de latencia).
   
-- VIDEO DE LA PRESENTACIÓN: https://drive.google.com/file/d/1EQr9P_QBATt60522HBDSR31IoH9XKUhw/view
 
 ---
 
